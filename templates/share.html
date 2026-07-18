@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Share File - CloudVault{% endblock %}
+
+{% block content %}
+<div class="form-wrap wide">
+    <div class="card">
+        <h1>Share Link</h1>
+        <p class="card-sub">This presigned S3 download link is valid for 1 hour.</p>
+
+        {% if file %}
+            <div class="share-box">
+                <strong>{{ file.filename }}</strong>
+                <div class="muted">Version {{ file.version }} &middot; {{ file.formatted_size }}</div>
+            </div>
+        {% endif %}
+
+        <input
+            type="text"
+            id="shareLink"
+            value="{{ share_url }}"
+            readonly
+            class="share-input"
+            onclick="this.select();"
+        >
+
+        <div class="share-btns">
+            <button type="button" id="copyBtn" class="btn btn-blue" onclick="copyLink()">Copy Link</button>
+            <a href="{{ share_url }}" target="_blank" rel="noopener" class="btn btn-dark">Open Link</a>
+            <span id="copyStatus" class="copy-msg">Copied!</span>
+        </div>
+
+        <div class="card-links">
+            <a href="{{ url_for('dashboard') }}">Back to Dashboard</a>
+            {% if file %}
+                <a href="{{ url_for('versions', filename=file.filename) }}">View Versions</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function copyLink() {
+        const linkInput = document.getElementById("shareLink");
+        linkInput.select();
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(linkInput.value).then(showFeedback);
+        } else {
+            document.execCommand("copy");
+            showFeedback();
+        }
+    }
+
+    function showFeedback() {
+        const status = document.getElementById("copyStatus");
+        status.style.display = "inline";
+        setTimeout(() => {
+            status.style.display = "none";
+        }, 2000);
+    }
+</script>
+{% endblock %}

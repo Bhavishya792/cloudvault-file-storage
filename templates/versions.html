@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Version History - CloudVault{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Version History</h1>
+        <p>Revisions for: <strong>{{ filename }}</strong></p>
+    </div>
+
+    <a href="{{ url_for('dashboard') }}" class="btn btn-dark">Back to Dashboard</a>
+</div>
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>All Versions</h2>
+        <span class="muted">{{ versions|length }} total</span>
+    </div>
+
+    {% if versions %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Version</th>
+                        <th>Size</th>
+                        <th>Uploaded</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for file in versions %}
+                        <tr>
+                            <td>
+                                <span class="ver-tag">Version {{ file.version }}</span>
+                                {% if loop.first %}
+                                    <span class="latest-tag">Current / Latest</span>
+                                {% endif %}
+                            </td>
+                            <td class="muted">{{ file.formatted_size }}</td>
+                            <td class="muted">{{ file.uploaded_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+                            <td>
+                                <div class="actions-cell">
+                                    <a href="{{ url_for('download_file', file_id=file.id) }}" class="btn btn-green btn-sm">Download</a>
+                                    <a href="{{ url_for('share_file', file_id=file.id) }}" class="btn btn-blue btn-sm">Share</a>
+                                    <a
+                                        href="{{ url_for('delete_file', file_id=file.id, next='versions') }}"
+                                        class="btn btn-red btn-sm"
+                                        onclick="return confirm('Delete version {{ file.version }} of {{ filename }}?');"
+                                    >Delete</a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-box">
+            No versions found for this file. <a href="{{ url_for('dashboard') }}">Return to dashboard</a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

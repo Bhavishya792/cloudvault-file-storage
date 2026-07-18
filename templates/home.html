@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}CloudVault - Cloud File Storage{% endblock %}
+
+{% block content %}
+<section class="hero-box">
+    <h1>CloudVault</h1>
+    <p>
+        A personal cloud storage web application built with Flask and AWS S3.
+        Upload documents, keep previous versions automatically, and share temporary download links.
+    </p>
+
+    <div class="hero-btns">
+        {% if current_user.is_authenticated %}
+            <a href="{{ url_for('dashboard') }}" class="btn btn-blue">Go to Dashboard</a>
+        {% else %}
+            <a href="{{ url_for('register') }}" class="btn btn-blue">Get Started</a>
+            <a href="{{ url_for('login') }}" class="btn btn-dark">Login</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="cards-row">
+    <div class="info-box">
+        <h3>AWS S3 Storage</h3>
+        <p>Uploaded files are stored in Amazon S3 under separate folders for each user account.</p>
+    </div>
+
+    <div class="info-box border-green">
+        <h3>Version History</h3>
+        <p>Uploading a file with the same name saves a new version (v1, v2, v3) instead of overwriting it.</p>
+    </div>
+
+    <div class="info-box border-amber">
+        <h3>Share Links</h3>
+        <p>Generate 1-hour presigned S3 download URLs so files can be downloaded safely without exposing keys.</p>
+    </div>
+</section>
+{% endblock %}

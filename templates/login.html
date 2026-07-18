@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Login - CloudVault{% endblock %}
+
+{% block content %}
+<div class="form-wrap">
+    <div class="card">
+        <h1>Login</h1>
+        <p class="card-sub">Sign in to your CloudVault storage</p>
+
+        <form method="POST" action="{{ url_for('login') }}" class="form-stack">
+            <div class="form-group">
+                <label for="identifier">Username or Email</label>
+                <input
+                    id="identifier"
+                    type="text"
+                    name="identifier"
+                    placeholder="Enter username or email"
+                    required
+                    autocomplete="username"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input
+                    id="password"
+                    type="password"
+                    name="password"
+                    placeholder="Enter password"
+                    required
+                    autocomplete="current-password"
+                >
+            </div>
+
+            <button type="submit" class="btn btn-blue btn-block">Login</button>
+        </form>
+
+        <div class="card-links">
+            <span>New user? <a href="{{ url_for('register') }}">Register</a></span>
+            <a href="{{ url_for('home') }}">Home</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

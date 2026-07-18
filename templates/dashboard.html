@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - CloudVault{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Dashboard</h1>
+        <p>Welcome back, <strong>{{ user.username }}</strong> ({{ user.email }})</p>
+    </div>
+
+    <form method="GET" action="{{ url_for('dashboard') }}" class="search-form">
+        <input
+            type="text"
+            name="search"
+            value="{{ search }}"
+            placeholder="Search files..."
+            class="search-input"
+        >
+        <button type="submit" class="btn btn-dark">Search</button>
+        {% if search %}
+            <a href="{{ url_for('dashboard') }}" class="btn btn-dark">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total Files</div>
+        <div class="stat-value">{{ total_files }}</div>
+    </div>
+    <div class="stat-card stat-green">
+        <div class="stat-label">Total Versions</div>
+        <div class="stat-value">{{ total_versions }}</div>
+    </div>
+    <div class="stat-card stat-amber">
+        <div class="stat-label">Storage Used</div>
+        <div class="stat-value">{{ storage_display if storage_display is defined else (storage_used ~ ' MB') }}</div>
+    </div>
+    <div class="stat-card stat-cyan">
+        <div class="stat-label">Latest File</div>
+        <div class="stat-value" title="{{ latest_file }}">{{ latest_file }}</div>
+    </div>
+</div>
+
+<section class="upload-card">
+    <h2>Upload File</h2>
+    <form action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data" class="upload-row">
+        <div class="upload-left">
+            <label for="fileInput" class="btn btn-dark">Choose File</label>
+            <input id="fileInput" type="file" name="file" required hidden>
+            <span id="fileName" class="file-name-label">No file selected (max 100 MB)</span>
+        </div>
+
+        <button type="submit" class="btn btn-green">Upload to S3</button>
+    </form>
+</section>
+
+<section class="panel" id="files-section">
+    <div class="panel-header">
+        <h2>
+            Your Files
+            {% if search %}
+                <span class="muted">(Filtered by "{{ search }}")</span>
+            {% endif %}
+        </h2>
+
+        {% if total_files > 0 %}
+            <span class="muted">
+                {% if search %}
+                    Showing {{ files|length }} of {{ total_files }} unique file{{ 's' if total_files != 1 else '' }}
+                {% else %}
+                    {{ total_files }} unique file{{ 's' if total_files != 1 else '' }}
+                {% endif %}
+            </span>
+        {% endif %}
+    </div>
+
+    {% if files %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Filename</th>
+                        <th>Version</th>
+                        <th>Size</th>
+                        <th>Uploaded</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for file in files %}
+                        {% set ext = file.file_extension %}
+                        <tr>
+                            <td>
+                                <span class="ext-tag">{{ ext.upper() if ext else "FILE" }}</span>
+                                <strong>{{ file.filename }}</strong>
+                            </td>
+                            <td>
+                                <span class="ver-tag">v{{ file.version }}</span>
+                                {% if file.version_count and file.version_count > 1 %}
+                                    <span class="muted">({{ file.version_count }})</span>
+                                {% endif %}
+                            </td>
+                            <td class="muted">{{ file.formatted_size }}</td>
+                            <td class="muted">{{ file.uploaded_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+                            <td>
+                                <div class="actions-cell">
+                                    <a href="{{ url_for('download_file', file_id=file.id) }}" class="btn btn-green btn-sm">Download</a>
+                                    <a href="{{ url_for('share_file', file_id=file.id) }}" class="btn btn-blue btn-sm">Share</a>
+                                    <a href="{{ url_for('versions', filename=file.filename) }}" class="btn btn-amber btn-sm">Versions</a>
+                                    <a
+                                        href="{{ url_for('delete_file', file_id=file.id) }}"
+                                        class="btn btn-red btn-sm"
+                                        onclick="return confirm('Delete {{ file.filename }} (v{{ file.version }})?');"
+                                    >Delete</a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-box">
+            {% if search %}
+                No files found matching "{{ search }}". <a href="{{ url_for('dashboard') }}">View all files</a>
+            {% else %}
+                No files uploaded yet. Select a file above to upload it to S3.
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+
+<section class="panel" id="activity-section">
+    <div class="panel-header">
+        <h2>Recent Activity</h2>
+    </div>
+
+    {% if activities %}
+        <div class="activity-list">
+            {% for activity in activities %}
+                <div class="activity-row">
+                    <span>{{ activity.action }}</span>
+                    <span class="muted">{{ activity.created_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-box">No recent activity recorded.</div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById("fileInput").addEventListener("change", function () {
+        const file = this.files[0];
+        const label = document.getElementById("fileName");
+        if (!file) {
+            label.textContent = "No file selected (max 100 MB)";
+            return;
+        }
+        let sizeStr = file.size + " B";
+        if (file.size >= 1024 * 1024) {
+            sizeStr = (file.size / (1024 * 1024)).toFixed(2) + " MB";
+        } else if (file.size >= 1024) {
+            sizeStr = (file.size / 1024).toFixed(1) + " KB";
+        }
+        label.textContent = file.name + " (" + sizeStr + ")";
+    });
+</script>
+{% endblock %}
